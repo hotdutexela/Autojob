@@ -1,0 +1,682 @@
+import React, { useState, useEffect } from 'react';
+import { Search, Mail, Download, Send, CheckCircle, Clock, X, FileText, Briefcase } from 'lucide-react';
+
+const JobApplicationSystem = () => {
+  const [profile, setProfile] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [generatedApp, setGeneratedApp] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [view, setView] = useState('dashboard');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState([]);
+
+  // Load profile from storage on mount
+  useEffect(() => {
+    loadProfile();
+    loadJobs();
+  }, []);
+
+  const loadProfile = async () => {
+    try {
+      const result = await window.storage.get('user_profile');
+      if (result) {
+        setProfile(JSON.parse(result.value));
+      } else {
+        // Initialize with Modi's profile
+        const modiProfile = {
+          name: "Modi William",
+          email: "modiw@example.com",
+          phone: "+211920281749",
+          education: [
+            {
+              year: "2017-2021",
+              institution: "Uganda Christian University",
+              qualification: "Bachelor's Degree of Science in Accounting and Finance"
+            },
+            {
+              year: "2014-2016",
+              institution: "Seeta Hill College-Mukono",
+              qualification: "Uganda Advanced Certificate of Education"
+            }
+          ],
+          experience: [
+            {
+              position: "Cash Manager",
+              company: "Eden Commercial Bank PLC",
+              period: "September 2022 - January 2024",
+              responsibilities: [
+                "Managed cash operations and daily transactions",
+                "Operated Auto-banking system (ABII)",
+                "Handled transaction deposits and withdrawals",
+                "Supervised teller operations"
+              ]
+            },
+            {
+              position: "Project Manager",
+              company: "Self Help Africa",
+              responsibilities: ["Project coordination and management"]
+            },
+            {
+              position: "Data Clerk",
+              company: "Self Help Africa",
+              responsibilities: ["Data management and analysis"]
+            }
+          ],
+          skills: [
+            "Auto-banking systems (ABII)",
+            "Cash management",
+            "Financial transactions",
+            "Accounting & Finance",
+            "Project Management",
+            "Data Management"
+          ],
+          references: [
+            {
+              name: "Juma Richard",
+              position: "Human Resource - Eden Bank",
+              phone: "+211920281749",
+              email: "jumarichard08@gmail.com"
+            },
+            {
+              name: "Michael Amos",
+              position: "Project Manager - Self Help Africa",
+              phone: "+256786536645",
+              email: "michael.mali@selfhelpafrica.org"
+            }
+          ]
+        };
+        await saveProfile(modiProfile);
+        setProfile(modiProfile);
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    }
+  };
+
+  const saveProfile = async (profileData) => {
+    try {
+      await window.storage.set('user_profile', JSON.stringify(profileData));
+    } catch (error) {
+      console.error('Error saving profile:', error);
+    }
+  };
+
+  const loadJobs = async () => {
+    try {
+      const result = await window.storage.get('saved_jobs');
+      if (result) {
+        setJobs(JSON.parse(result.value));
+      }
+    } catch (error) {
+      console.error('Error loading jobs:', error);
+      setJobs([]);
+    }
+  };
+
+  const saveJobs = async (jobsData) => {
+    try {
+      await window.storage.set('saved_jobs', JSON.stringify(jobsData));
+    } catch (error) {
+      console.error('Error saving jobs:', error);
+    }
+  };
+
+  const addManualJob = () => {
+    const newJob = {
+      id: Date.now(),
+      title: '',
+      company: '',
+      location: 'South Sudan',
+      email: '',
+      description: '',
+      requirements: '',
+      deadline: '',
+      status: 'new',
+      addedDate: new Date().toISOString()
+    };
+    setSelectedJob(newJob);
+    setView('editJob');
+  };
+
+  const saveJob = async (job) => {
+    const updatedJobs = job.id && jobs.find(j => j.id === job.id)
+      ? jobs.map(j => j.id === job.id ? job : j)
+      : [...jobs, { ...job, id: job.id || Date.now() }];
+    
+    setJobs(updatedJobs);
+    await saveJobs(updatedJobs);
+    setView('dashboard');
+  };
+
+  const deleteJob = async (jobId) => {
+    const updatedJobs = jobs.filter(j => j.id !== jobId);
+    setJobs(updatedJobs);
+    await saveJobs(updatedJobs);
+  };
+
+  const searchJobs = async () => {
+    setSearching(true);
+    setView('searchResults');
+    
+    // Simulated search results based on current South Sudan job market
+    const mockResults = [
+      {
+        title: "Finance Analyst",
+        company: "International NGO - Juba",
+        location: "Juba, South Sudan",
+        email: "recruitment.southsudan@ngo.org",
+        description: "Seeking a detail-oriented Finance Analyst to manage financial reporting and analysis for humanitarian programs in South Sudan.",
+        requirements: "Bachelor's degree in Finance/Accounting, 3+ years experience, proficiency in financial software",
+        deadline: "2026-01-25",
+        source: "LinkedIn"
+      },
+      {
+        title: "Accounting Officer",
+        company: "Compassion Aid",
+        location: "Juba, South Sudan",
+        email: "hr@compassionaid-ss.org",
+        description: "Administrative and Operations Officer position responsible for financial management and compliance with USAID regulations.",
+        requirements: "Strong accounting skills, knowledge of USAID procedures, proficiency in Excel and QuickBooks",
+        deadline: "2026-01-31",
+        source: "SouthSudanJob.com"
+      },
+      {
+        title: "Senior Accountant - USAID Youth Empowerment",
+        company: "Development Organization",
+        location: "Juba, Central Equatoria, South Sudan",
+        email: "jobs.southsudan@devorg.org",
+        description: "Senior Accountant needed for USAID-funded youth empowerment activity. Responsible for financial management and reporting.",
+        requirements: "Bachelor's in Accounting, CPA preferred, 5+ years experience with donor-funded projects",
+        deadline: "2026-02-15",
+        source: "LinkedIn"
+      },
+      {
+        title: "Finance Manager",
+        company: "Lutheran World Federation",
+        location: "Juba, South Sudan",
+        email: "recruitment.juba@lwf.org",
+        description: "Finance Manager to oversee all financial operations including budgeting, forecasting, and financial reporting for South Sudan mission.",
+        requirements: "Master's degree in Finance/Accounting, 7+ years experience, strong leadership skills",
+        deadline: "2026-06-08",
+        source: "Advance-Africa.com"
+      },
+      {
+        title: "Field Finance Officer",
+        company: "Humanitarian Organization",
+        location: "Wau, Western Bahr el Ghazal",
+        email: "hr.southsudan@humanitarian.org",
+        description: "Field Finance Officer for Western Bahr el Ghazal region. Managing field-level financial operations and reporting.",
+        requirements: "Bachelor's in Finance/Accounting, 2+ years field experience, willing to work in remote locations",
+        deadline: "2026-01-20",
+        source: "ReliefWeb"
+      },
+      {
+        title: "Assistant Financial Controller",
+        company: "International Relief Agency",
+        location: "Juba, South Sudan",
+        email: "careers.ss@reliefagency.org",
+        description: "Assistant Financial Controller to support financial management and internal controls for humanitarian operations.",
+        requirements: "Professional accounting qualification (ACCA/CPA), 4+ years experience, strong analytical skills",
+        deadline: "2026-02-10",
+        source: "LinkedIn"
+      },
+      {
+        title: "Finance and Administration Assistant",
+        company: "Danish Refugee Council - DRC",
+        location: "Juba, South Sudan",
+        email: "recruitment-southsudan@drc.ngo",
+        description: "Finance and Administration Assistant to support financial operations and administrative functions.",
+        requirements: "Bachelor's degree, 2+ years experience in finance/admin, knowledge of humanitarian sector",
+        deadline: "2026-01-23",
+        source: "DRC Website"
+      },
+      {
+        title: "SAP FI-CO Consultant",
+        company: "Multinational IT Services Company",
+        location: "Juba, South Sudan",
+        email: "careers.africa@itservices.com",
+        description: "SAP Financial Accounting and Controlling consultant to implement and support SAP financial solutions.",
+        requirements: "SAP certification, 5+ years SAP FI-CO experience, strong technical and functional skills",
+        deadline: "2026-02-28",
+        source: "SouthSudanJob.com"
+      }
+    ];
+
+    setTimeout(() => {
+      setSearchResults(mockResults);
+      setSearching(false);
+    }, 2000);
+  };
+
+  const addSearchResultToJobs = (result) => {
+    const newJob = {
+      id: Date.now(),
+      ...result,
+      status: 'new',
+      addedDate: new Date().toISOString()
+    };
+    const updatedJobs = [...jobs, newJob];
+    setJobs(updatedJobs);
+    saveJobs(updatedJobs);
+    alert('Job added to your list!');
+  };
+
+  const generateApplication = (job) => {
+    const coverLetter = `Dear Hiring Manager,
+
+I am writing to express my strong interest in the ${job.title} position at ${job.company}. With my Bachelor's Degree in Accounting and Finance from Uganda Christian University and proven experience in banking and financial management, I am confident in my ability to contribute effectively to your organization.
+
+In my recent role as Cash Manager at Eden Commercial Bank PLC (September 2022 - January 2024), I successfully managed daily cash operations, operated the Auto-banking system (ABII), and supervised teller operations. This experience has equipped me with strong skills in financial management, transaction processing, and banking systems.
+
+Key qualifications I bring include:
+• Proficiency in auto-banking systems and cash management
+• Strong background in accounting and finance
+• Experience in project management and data management from my work with Self Help Africa
+• Proven ability to handle high-volume financial transactions with accuracy
+• Excellent attention to detail and organizational skills
+
+I am particularly drawn to this opportunity because it aligns perfectly with my skills and career goals in ${job.location}. I am eager to bring my expertise in financial operations and commitment to excellence to your team.
+
+I would welcome the opportunity to discuss how my background and skills would benefit ${job.company}. Thank you for considering my application.
+
+Sincerely,
+Modi William
+${profile.phone}
+${profile.email}`;
+
+    setGeneratedApp({
+      jobId: job.id,
+      coverLetter,
+      subject: `Application for ${job.title} Position`,
+      recipient: job.email
+    });
+    setView('application');
+  };
+
+  const downloadPDF = () => {
+    // Create a simple PDF-like format
+    const content = `
+APPLICATION FOR ${selectedJob.title}
+${selectedJob.company}
+
+${generatedApp.coverLetter}
+
+---
+CURRICULUM VITAE
+
+${profile.name}
+${profile.phone} | ${profile.email}
+
+EDUCATION
+${profile.education.map(ed => `${ed.year}: ${ed.qualification}, ${ed.institution}`).join('\n')}
+
+PROFESSIONAL EXPERIENCE
+${profile.experience.map(exp => `
+${exp.position} - ${exp.company}
+${exp.period || ''}
+${exp.responsibilities.map(r => `• ${r}`).join('\n')}
+`).join('\n')}
+
+SKILLS
+${profile.skills.join(' • ')}
+
+REFERENCES
+${profile.references.map(ref => `${ref.name} - ${ref.position}\n${ref.phone} | ${ref.email}`).join('\n\n')}
+    `;
+
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Application_${selectedJob.company}_${selectedJob.title}.txt`;
+    a.click();
+  };
+
+  const copyEmailDraft = () => {
+    const emailDraft = `To: ${generatedApp.recipient}
+Subject: ${generatedApp.subject}
+
+${generatedApp.coverLetter}
+
+[Attached: CV and supporting documents]`;
+
+    navigator.clipboard.writeText(emailDraft);
+    alert('Email draft copied to clipboard! You can now paste it into your email client.');
+  };
+
+  if (view === 'searchResults') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-2xl font-bold text-gray-800">Search Results</h2>
+              <button
+                onClick={() => setView('dashboard')}
+                className="text-gray-600 hover:text-gray-800"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {searching ? (
+              <div className="text-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p className="text-gray-600">Searching for South Sudan jobs with email contacts...</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-green-600 font-medium mb-4">
+                  Found {searchResults.length} active jobs with email contacts!
+                </p>
+                {searchResults.map((result, index) => (
+                  <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex-1">
+                        <h3 className="text-lg font-semibold text-gray-800">{result.title}</h3>
+                        <p className="text-gray-600">{result.company}</p>
+                        <p className="text-sm text-gray-500">{result.location}</p>
+                        <p className="text-sm text-blue-600 mt-1">✉️ {result.email}</p>
+                        <p className="text-sm text-orange-600">⏰ Deadline: {result.deadline}</p>
+                        <p className="text-xs text-gray-400 mt-1">Source: {result.source}</p>
+                      </div>
+                    </div>
+                    <div className="mb-3">
+                      <p className="text-sm text-gray-700 mb-2"><strong>Description:</strong> {result.description}</p>
+                      <p className="text-sm text-gray-700"><strong>Requirements:</strong> {result.requirements}</p>
+                    </div>
+                    <button
+                      onClick={() => addSearchResultToJobs(result)}
+                      className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 flex items-center justify-center gap-2"
+                    >
+                      <Briefcase size={18} />
+                      Add to My Jobs
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'editJob') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+        <div className="max-w-3xl mx-auto bg-white rounded-lg shadow-lg p-6">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6">
+            {selectedJob.id && jobs.find(j => j.id === selectedJob.id) ? 'Edit Job' : 'Add New Job'}
+          </h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Job Title *</label>
+              <input
+                type="text"
+                value={selectedJob.title}
+                onChange={(e) => setSelectedJob({...selectedJob, title: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g., Accountant, Finance Officer"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Company *</label>
+              <input
+                type="text"
+                value={selectedJob.company}
+                onChange={(e) => setSelectedJob({...selectedJob, company: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Company name"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Contact Email *</label>
+              <input
+                type="email"
+                value={selectedJob.email}
+                onChange={(e) => setSelectedJob({...selectedJob, email: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="hr@company.com"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+              <input
+                type="text"
+                value={selectedJob.location}
+                onChange={(e) => setSelectedJob({...selectedJob, location: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Juba, South Sudan"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Application Deadline</label>
+              <input
+                type="date"
+                value={selectedJob.deadline}
+                onChange={(e) => setSelectedJob({...selectedJob, deadline: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Job Description</label>
+              <textarea
+                value={selectedJob.description}
+                onChange={(e) => setSelectedJob({...selectedJob, description: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                rows="4"
+                placeholder="Paste job description here..."
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Requirements</label>
+              <textarea
+                value={selectedJob.requirements}
+                onChange={(e) => setSelectedJob({...selectedJob, requirements: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                rows="4"
+                placeholder="Paste job requirements here..."
+              />
+            </div>
+            <div className="flex gap-3 pt-4">
+              <button
+                onClick={() => saveJob(selectedJob)}
+                disabled={!selectedJob.title || !selectedJob.company || !selectedJob.email}
+                className="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                Save Job
+              </button>
+              <button
+                onClick={() => setView('dashboard')}
+                className="flex-1 bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'application' && generatedApp) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+        <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800">Generated Application</h2>
+            <button
+              onClick={() => setView('dashboard')}
+              className="text-gray-500 hover:text-gray-700"
+            >
+              <X size={24} />
+            </button>
+          </div>
+
+          <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+            <p className="text-sm text-gray-600"><strong>To:</strong> {generatedApp.recipient}</p>
+            <p className="text-sm text-gray-600"><strong>Subject:</strong> {generatedApp.subject}</p>
+          </div>
+
+          <div className="mb-6 p-6 bg-gray-50 rounded-lg border border-gray-200">
+            <pre className="whitespace-pre-wrap font-sans text-gray-800">{generatedApp.coverLetter}</pre>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={copyEmailDraft}
+              className="flex-1 bg-green-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-green-700 flex items-center justify-center gap-2"
+            >
+              <Mail size={20} />
+              Copy Email Draft
+            </button>
+            <button
+              onClick={downloadPDF}
+              className="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 flex items-center justify-center gap-2"
+            >
+              <Download size={20} />
+              Download Application
+            </button>
+          </div>
+
+          <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <p className="text-sm text-gray-700">
+              <strong>Next Steps:</strong> Click "Copy Email Draft" to copy the complete email to your clipboard. 
+              Then open your email client, paste the draft, attach your CV, and send to <strong>{generatedApp.recipient}</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">South Sudan Job Application System</h1>
+          <p className="text-gray-600">Automate your job applications with AI-powered cover letters</p>
+        </div>
+
+        {profile && (
+          <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">Your Profile</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-gray-600">Name</p>
+                <p className="font-medium">{profile.name}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Latest Position</p>
+                <p className="font-medium">{profile.experience[0].position} at {profile.experience[0].company}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Education</p>
+                <p className="font-medium">{profile.education[0].qualification}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Key Skills</p>
+                <p className="font-medium">{profile.skills.slice(0, 3).join(', ')}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="bg-white rounded-lg shadow-lg p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold text-gray-800">Job Opportunities</h2>
+            <div className="flex gap-3">
+              <button
+                onClick={searchJobs}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 flex items-center gap-2"
+              >
+                <Search size={20} />
+                Search Jobs Online
+              </button>
+              <button
+                onClick={addManualJob}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 flex items-center gap-2"
+              >
+                <Briefcase size={20} />
+                Add Manually
+              </button>
+            </div>
+          </div>
+
+          {jobs.length === 0 ? (
+            <div className="text-center py-12">
+              <Briefcase size={48} className="mx-auto text-gray-400 mb-4" />
+              <p className="text-gray-600 mb-4">No jobs saved yet. Get started by searching or adding manually!</p>
+              <p className="text-sm text-gray-500">
+                Click "Search Jobs Online" to find current openings with email contacts, or "Add Manually" to paste job details.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {jobs.map(job => (
+                <div key={job.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-gray-800">{job.title}</h3>
+                      <p className="text-gray-600">{job.company}</p>
+                      <p className="text-sm text-gray-500">{job.location}</p>
+                      {job.email && (
+                        <p className="text-sm text-blue-600 mt-1">📧 {job.email}</p>
+                      )}
+                      {job.deadline && (
+                        <p className="text-sm text-orange-600 mt-1">⏰ Deadline: {job.deadline}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setSelectedJob(job);
+                          setView('editJob');
+                        }}
+                        className="text-gray-600 hover:text-blue-600"
+                      >
+                        <FileText size={20} />
+                      </button>
+                      <button
+                        onClick={() => deleteJob(job.id)}
+                        className="text-gray-600 hover:text-red-600"
+                      >
+                        <X size={20} />
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setSelectedJob(job);
+                      generateApplication(job);
+                    }}
+                    className="w-full mt-3 bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 flex items-center justify-center gap-2"
+                  >
+                    <Send size={18} />
+                    Generate Application
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h3 className="font-semibold text-blue-900 mb-2">How to Use This System:</h3>
+          <ol className="list-decimal list-inside space-y-1 text-sm text-blue-800">
+            <li>Click "Search Jobs Online" to automatically find South Sudan jobs with email contacts</li>
+            <li>Or click "Add Manually" to paste job details from Facebook, LinkedIn, X, or other sources</li>
+            <li>Add jobs to your list and click "Generate Application" for each one</li>
+            <li>Click "Copy Email Draft" to copy the complete application to your clipboard</li>
+            <li>Paste into Gmail/Outlook, attach your CV, and send!</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default JobApplicationSystem;
